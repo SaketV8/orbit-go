@@ -1,0 +1,32 @@
+# Binaries and build artifacts
+/orbit-go
+/tmp/
+*.exe
+*.out
+*.test
+
+# Logs and debugging files
+*.log
+*.trace
+
+# Environment and config files
+.env
+# we are gonna use this config.yaml for the load balancer config
+# config.yaml
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Editor and IDE-specific files
+.zed/
+.vscode/
+.idea/
+*.iml
+
+#I want these folder to keep it on my local machine for now
+# will make it public later
+/learning-concept
+/web-ui
+/orbit-web-ui
+/spa-go

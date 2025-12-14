@@ -1,0 +1,35 @@
+version: "3"
+
+tasks:
+  run-all:
+    desc: Run all backends concurrently (Ctrl+C stops all)
+    deps:
+      - backend-1
+      - backend-2
+      - backend-3
+      - backend-4
+    method: parallel
+
+  backend-1:
+    desc: Run backend-example-1
+    dir: backend-example-1
+    cmds:
+      - go run main.go
+
+  backend-2:
+    desc: Run backend-example-2
+    dir: backend-example-2
+    cmds:
+      - go run main.go
+
+  backend-3:
+    desc: Run backend-example-3
+    dir: backend-example-3
+    cmds:
+      - go run main.go
+
+  backend-4:
+    desc: Run backend-example-4
+    dir: backend-example-4
+    cmds:
+      - go run main.go

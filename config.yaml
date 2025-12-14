@@ -1,0 +1,27 @@
+# config for orbit-go
+application:
+  name: orbit-go
+  version: v0.0.1
+
+# Default port for the orbit-go
+server:
+  # port: 8000
+  # available strategies - roundrobin(rr), leastconnection, iphash, weighted-roundrobin (wrr), random
+  strategy: "roundrobin"
+  # strategy: "random"
+  # strategy: "iphash"
+
+# available backend
+backends:
+  - url: "http://localhost:8081"
+    weight: 1
+  - url: "http://localhost:8082"
+    weight: 3
+  - url: "http://localhost:8083"
+  - url: "http://localhost:8084"
+
+health_check:
+  interval: 5s
+  timeout: 100s
+# prometheus:
+#   config: "prometheus.yaml"
