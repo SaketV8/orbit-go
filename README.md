@@ -12,6 +12,14 @@ Orbit-Go is a simple, fast, and extensible load balancer built with Go. It is de
 - Configurable via file or environment variables
 - Minimal dependencies and small binary size
 
+## 🏗️ Architecture
+
+The following diagram illustrates the high-level architecture of Orbit-Go.
+
+<p align="center">
+  <img src="./docs/assets/orbit-go-lb-architecture.png" alt="Orbit-Go architecture diagram">
+</p>
+
 ## 📖 Prerequisites:
 
 - Install Go (version >= 1.23.3): https://golang.org/dl/
