@@ -4,8 +4,6 @@ import (
 	"fmt"
 	// "log"
 	"net/http"
-	"net/http/httputil"
-	"time"
 
 	"github.com/saketV8/orbit-go/internal/backend"
 	"github.com/saketV8/orbit-go/internal/logger"
@@ -71,72 +69,92 @@ func (p *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	choosen_backend.IncConnCount()
 	defer choosen_backend.DecConnCount()
 
-	// step 3: use the <choosen_backend> to redirect the request to this <choosen_backend>
-	proxy := httputil.NewSingleHostReverseProxy(choosen_backend.Url)
+	/////////////////////////////////////////////////////////////////////////////////
+	/////////////////////////////////////////////////////////////////////////////////
+	// Note:
+	// below the code httputil.NewSingleHostReverseProxy() create a new create reverse proxies
+	// for each request, which is expensive, so we we craete a reverseProxy once for each backend (when a newbackend init)
+	// and uses that
+	/////////////////////////////////////////////////////////////////////////////////
+	/////////////////////////////////////////////////////////////////////////////////
 
-	// modifying the x-forwared header for main backend to see
-	originalDirector := proxy.Director
-	proxy.Director = func(req *http.Request) {
-		originalDirector(req)
+	// // step 3: use the <choosen_backend> to redirect the request to this <choosen_backend>
+	// proxy := httputil.NewSingleHostReverseProxy(choosen_backend.Url)
 
-		// Rewrite request for selected backend
-		req.URL.Scheme = choosen_backend.Url.Scheme
-		req.URL.Host = choosen_backend.Url.Host
-		req.Host = choosen_backend.Url.Host
+	// // modifying the x-forwared header for main backend to see
+	// originalDirector := proxy.Director
+	// proxy.Director = func(req *http.Request) {
+	// 	originalDirector(req)
 
-		// clientIP := r.RemoteAddr
-		// extracting the client ip from incoming request
-		clientIP := utils.GetClientIP(r)
-		// log.Println(logger.Yellow+"clientIP (utils) (XFF > XRIP > remoteAddr): "+logger.Reset, clientIP)
+	// 	// Rewrite request for selected backend
+	// 	req.URL.Scheme = choosen_backend.Url.Scheme
+	// 	req.URL.Host = choosen_backend.Url.Host
+	// 	req.Host = choosen_backend.Url.Host
 
-		// we can get the clientIP from this X-Real-IP header, but for now
-		xrip := utils.GetClientIP_X_Real_IP(r)
-		if xrip == "" {
-			xrip = clientIP
-		}
-		// log.Println(logger.Yellow+"XRIP: "+logger.Reset, xrip)
+	// 	// clientIP := r.RemoteAddr
+	// 	// extracting the client ip from incoming request
+	// 	clientIP := utils.GetClientIP(r)
+	// 	// log.Println(logger.Yellow+"clientIP (utils) (XFF > XRIP > remoteAddr): "+logger.Reset, clientIP)
 
-		xff := utils.GetClientIP_X_Forwarded_For(r)
-		if xff == "" {
-			xff = clientIP
-		}
-		// log.Println(logger.Yellow+"XFF: "+logger.Reset, xff)
+	// 	// we can get the clientIP from this X-Real-IP header, but for now
+	// 	xrip := utils.GetClientIP_X_Real_IP(r)
+	// 	if xrip == "" {
+	// 		xrip = clientIP
+	// 	}
+	// 	// log.Println(logger.Yellow+"XRIP: "+logger.Reset, xrip)
 
-		// Setting the header
-		req.Header.Set("X-Forwarded-For", xff)
-		// req.Header.Set("X-Forwarded-For", clientIP)
-		req.Header.Set("X-Real-IP", xrip)
-		// http or https
-		req.Header.Set("X-Forwarded-Proto", r.URL.Scheme)
-		req.Header.Set("X-Forwarded-Host", r.Host)
+	// 	xff := utils.GetClientIP_X_Forwarded_For(r)
+	// 	if xff == "" {
+	// 		xff = clientIP
+	// 	}
+	// 	// log.Println(logger.Yellow+"XFF: "+logger.Reset, xff)
 
-	}
+	// 	// Setting the header
+	// 	req.Header.Set("X-Forwarded-For", xff)
+	// 	// req.Header.Set("X-Forwarded-For", clientIP)
+	// 	req.Header.Set("X-Real-IP", xrip)
+	// 	// http or https
+	// 	req.Header.Set("X-Forwarded-Proto", r.URL.Scheme)
+	// 	req.Header.Set("X-Forwarded-Host", r.Host)
 
-	// custom value for transport for timeout and connection reuse
-	proxy.Transport = &http.Transport{
-		Proxy:               http.ProxyFromEnvironment,
-		MaxIdleConns:        100,
-		TLSHandshakeTimeout: 10 * time.Second,
-		IdleConnTimeout:     90 * time.Second,
-		DisableCompression:  false,
-		// ForceAttemptHTTP2:   true,
-	}
+	// }
 
-	// modifying the incoming response from the backend
-	proxy.ModifyResponse = func(resp *http.Response) error {
-		// log or modify response headers here, I will do it in future
-		return nil
-	}
+	// // custom value for transport for timeout and connection reuse
+	// proxy.Transport = &http.Transport{
+	// 	Proxy:               http.ProxyFromEnvironment,
+	// 	MaxIdleConns:        100,
+	// 	TLSHandshakeTimeout: 10 * time.Second,
+	// 	IdleConnTimeout:     90 * time.Second,
+	// 	DisableCompression:  false,
+	// 	// ForceAttemptHTTP2:   true,
+	// }
 
-	// Error handler for this proxy
-	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+	// // modifying the incoming response from the backend
+	// proxy.ModifyResponse = func(resp *http.Response) error {
+	// 	// log or modify response headers here, I will do it in future
+	// 	return nil
+	// }
+
+	// // Error handler for this proxy
+	// proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+	// 	log.Printf("Proxy error for %s: %v", choosen_backend.Url, err)
+	// 	// http.Error(w, "Proxy error for current backend", http.StatusBadGateway)
+	// 	jsonResponse(w, http.StatusBadGateway, map[string]string{
+	// 		"error": fmt.Sprintf("Proxy error for %s: %v", choosen_backend.Url, err),
+	// 	})
+	// }
+
+	choosen_backend.Proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
 		log.Printf("Proxy error for %s: %v", choosen_backend.Url, err)
-		// http.Error(w, "Proxy error for current backend", http.StatusBadGateway)
+
 		jsonResponse(w, http.StatusBadGateway, map[string]string{
 			"error": fmt.Sprintf("Proxy error for %s: %v", choosen_backend.Url, err),
 		})
 	}
 
 	log.Println(logger.Green+"proxying requested to backend"+logger.Reset, logger.Blue+choosen_backend.Url.String()+logger.Reset)
-	proxy.ServeHTTP(w, r)
+	choosen_backend.Proxy.ServeHTTP(w, r)
+
+	// log.Println(logger.Green+"proxying requested to backend"+logger.Reset, logger.Blue+choosen_backend.Url.String()+logger.Reset)
+	// proxy.ServeHTTP(w, r)
 }

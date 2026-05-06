@@ -2,10 +2,12 @@ package utils
 
 import (
 	"hash/fnv"
+	"log"
 	"net/http"
 	"strconv"
 
 	"github.com/google/uuid"
+	"github.com/saketV8/orbit-go/internal/logger"
 )
 
 const StickyCookieName = "orbit-go"
@@ -30,15 +32,16 @@ func GetClientKey(w http.ResponseWriter, r *http.Request) string {
 	// getting cookie first
 	c, err := r.Cookie(StickyCookieName)
 	if err == nil && c.Value != "" {
+		log.Println(logger.Yellow + "Saved Cookies found" + logger.Reset)
 		return c.Value
 	}
 
-	key := GenerateKeyUUID()
+	// key := GenerateKeyUUID()
 
 	// if cookies not found then we try to get IP
 	// key fromm from IP
-	// ip := GetClientIP(r)
-	// key := GenerateKeyString(ip)
+	ip := GetClientIP(r)
+	key := GenerateKeyString(ip)
 
 	// setting cookies so that we can use it next time
 	http.SetCookie(w, &http.Cookie{
